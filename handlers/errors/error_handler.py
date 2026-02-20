@@ -1,58 +1,44 @@
 import logging
-from aiogram.utils.exceptions import (Unauthorized, InvalidQueryID, TelegramAPIError,
-                                      CantDemoteChatCreator, MessageNotModified, MessageToDeleteNotFound,
-                                      MessageTextIsEmpty, RetryAfter,
-                                      CantParseEntities, MessageCantBeDeleted)
+from aiogram import Router
+from aiogram.errors import (
+    TelegramUnauthorizedError,
+    TelegramAPIError,
+    TelegramRetryAfter,
+    TelegramBadRequest,
+)
+from aiogram.types import ErrorEvent
 
+router = Router()
 
-from loader import dp
+@router.errors()
+async def errors_handler(event: ErrorEvent):
+    exception = event.exception
+    update = event.update
 
-
-@dp.errors_handler()
-async def errors_handler(update, exception):
-    """
-    Exceptions handler. Catches all exceptions within task factory tasks.
-    :param dispatcher:
-    :param update:
-    :param exception:
-    :return: stdout logging
-    """
-
-    if isinstance(exception, CantDemoteChatCreator):
-        logging.exception("Can't demote chat creator")
-        return True
-
-    if isinstance(exception, MessageNotModified):
-        logging.exception('Message is not modified')
-        return True
-    if isinstance(exception, MessageCantBeDeleted):
-        logging.exception('Message cant be deleted')
-        return True
-
-    if isinstance(exception, MessageToDeleteNotFound):
-        logging.exception('Message to delete not found')
-        return True
-
-    if isinstance(exception, MessageTextIsEmpty):
-        logging.exception('MessageTextIsEmpty')
-        return True
-
-    if isinstance(exception, Unauthorized):
+    if isinstance(exception, TelegramUnauthorizedError):
         logging.exception(f'Unauthorized: {exception}')
         return True
 
-    if isinstance(exception, InvalidQueryID):
-        logging.exception(f'InvalidQueryID: {exception} \nUpdate: {update}')
+    if isinstance(exception, TelegramRetryAfter):
+        logging.exception(f'RetryAfter: {exception} \nUpdate: {update}')
         return True
+
+    if isinstance(exception, TelegramBadRequest):
+        messages = [
+            "message is not modified",
+            "message can't be deleted",
+            "message to delete not found",
+            "message text is empty",
+            "can't demote chat creator",
+            "can't parse entities",
+        ]
+        for msg in messages:
+            if msg in str(exception).lower():
+                logging.exception(f'TelegramBadRequest: {exception}')
+                return True
 
     if isinstance(exception, TelegramAPIError):
         logging.exception(f'TelegramAPIError: {exception} \nUpdate: {update}')
         return True
-    if isinstance(exception, RetryAfter):
-        logging.exception(f'RetryAfter: {exception} \nUpdate: {update}')
-        return True
-    if isinstance(exception, CantParseEntities):
-        logging.exception(f'CantParseEntities: {exception} \nUpdate: {update}')
-        return True
-    
+
     logging.exception(f'Update: {update} \n{exception}')

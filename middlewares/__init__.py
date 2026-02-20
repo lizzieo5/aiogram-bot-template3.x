@@ -1,8 +1,7 @@
 from aiogram import Dispatcher
-
-from loader import dp
 from .throttling import ThrottlingMiddleware
 
 
-if __name__ == "middlewares":
-    dp.middleware.setup(ThrottlingMiddleware())
+def setup_middlewares(dp: Dispatcher):
+    dp.message.middleware(ThrottlingMiddleware())
+    dp.callback_query.middleware(ThrottlingMiddleware())
